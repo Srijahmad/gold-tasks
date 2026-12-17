@@ -1,0 +1,50 @@
+
+name: Build Gold Tasks APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: تنزيل المشروع
+        uses: actions/checkout@v4
+
+      - name: تجهيز Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: تجهيز Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: فك ضغط المشروع
+        run: |
+          mkdir source
+          unzip -q gold_tasks_platform_cloud_build.zip -d source
+
+      - name: تجهيز تطبيق Android
+        working-directory: source/frontend
+        run: |
+          flutter create . --platforms=android,web
+          flutter pub get
+
+      - name: بناء APK
+        working-directory: source/frontend
+        run: flutter build apk --release
+
+      - name: حفظ ملف APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gold-Tasks-APK
+          path: source/frontend/build/app/outputs/flutter-apk/app-release.apk
